@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SENTINEL · Inventario local</title>
+<link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div><strong><svg width="32" height="36" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 2 30 8v9q0 9-14 17Q2 26 2 17V8Z"/><circle cx="16" cy="16" r="7"/><path d="m16 16 9-9"/><circle cx="16" cy="16" r="2"/></svg>SENTINEL</strong><span>Bananas4Monkeys</span></div></header>
+<main>
+<section class="hero">
+<div class="radar" aria-hidden="true"></div>
+<div class="eyebrow" id="mode">DEMOSTRACIÓN</div>
+<h1>Inventario de red</h1>
+<p id="description">Datos ficticios para probar el inventario. No se ha consultado tu red.</p>
+<div class="actions"><button id="local">Consultar caché de Windows</button><button id="demo">Simular cambios</button></div>
+</section>
+<p class="note">La caché ARP solo muestra registros IPv4 conocidos por este PC. Un registro no confirma una conexión activa.</p>
+<p role="alert" hidden id="error"></p>
+<div class="metrics" aria-live="polite">
+<article>Registros actuales<b id="total"></b></article>
+<article>MAC distintas<b id="devices"></b></article>
+<article>Nuevos registros<b id="added"></b></article>
+<article>Ya no visibles<b id="gone"></b></article>
+</div>
+<section class="panel">
+<div class="toolbar"><div><h2>Registros IPv4</h2><small id="stamp"></small></div>
+<input type="search" id="search" aria-label="Buscar IP, MAC o interfaz" placeholder="Buscar IP, MAC o interfaz">
+<select id="filter" aria-label="Filtrar cambios"><option value="">Todos los registros</option><option>Nuevo</option><option>Sin cambios</option><option>Ya no visible</option></select></div>
+<div class="scroll"><table><thead><tr><th>Dirección IPv4</th><th>Dirección MAC</th><th>Interfaz local</th><th>Comparación</th></tr></thead><tbody></tbody></table></div>
+<p id="empty" hidden></p></section>
+<footer><span>SENTINEL / v0.1.0</span>Solo en este equipo · Sin historial en disco</footer>
+</main></body></html>
