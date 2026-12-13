@@ -100,3 +100,22 @@ dialog p{color:var(--muted);font-size:13px;margin:10px 0}
 code{overflow-wrap:anywhere}
 @media(max-width:680px){#graph text{font-size:13px}.tools h2{width:auto}}
 #more{padding:4px 8px;font-size:12px}.sectiontitle{flex-wrap:wrap}
+#scopePanel,#interfaces,#advisories{padding:18px 22px;margin-bottom:18px}
+#scopePanel{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+#scope{margin-left:8px;color:#eff3ff;max-width:60vw}
+#vpn{color:var(--mint)}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:12px;margin:15px 0}
+.nic{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;overflow-wrap:anywhere;font-size:13px;color:#bac9e2;text-align:left}
+.nic b{color:#fff;font-size:16px}
+.nic.active{background:#211f46;border-color:var(--violet)}
+#interfaces p,#advisories p{color:var(--muted);font-size:13px;margin-top:6px}
+#totals{color:#cbc4ff;margin-top:12px}
+#audit{margin:16px 0;padding:12px;background:var(--bg);border-radius:10px}
+summary{cursor:pointer;color:#c7baff}
+#audit label{display:block;margin:12px 0;font-size:13px}
+#audit input,#audit select{display:block;width:100%;margin-top:5px}
+.wrapcell{white-space:normal;min-width:125px;overflow-wrap:anywhere}
+td .mobileLabel{display:none}
+@media(max-width:1100px){.brand,.version{display:none}nav{gap:8px}}
+@media(max-width:740px){.bar{height:auto;display:block;padding-top:10px}nav{justify-content:space-between}nav button{padding:12px 4px}#scopePanel{padding:12px}}
+@media(max-width:680px){.scroll tr[data-mac] td:last-child.wrapcell,.scroll tr[data-mac] td:last-child:has(.mobileLabel){display:inline-block}td .mobileLabel{display:block}}

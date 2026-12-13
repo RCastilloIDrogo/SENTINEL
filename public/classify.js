@@ -37,6 +37,8 @@ export function parseRouter(text){
     return [...out,value.trim()]
   }
   const keys={mac:['mac','macaddress','direccionmac','physicaladdress'],name:['nombre','hostname','name','devicename','clientname','nombredispositivo','nombredeldispositivo'],model:['modelo','model'],type:['tipo','type','devicetype'],os:['os','sistemaoperativo','so','operatingsystem'],vendor:['vendor','marca','fabricante','manufacturer']}
+  keys.routerIp=['ip','ipv4','ipaddress','direccionip','direccionipv4']
+  keys.routerStatus=['estado','status','connectionstatus','conectado','online']
   const header=cells(lines.shift()).map(s=>s.toLowerCase().normalize('NFD').replace(/[^a-z]/g,''))
   const cols=header.map(h=>Object.keys(keys).find(k=>keys[k].includes(h)))
   if(!cols.includes('mac')||!cols.some(k=>k&&k!=='mac'))throw Error('CSV')
@@ -48,6 +50,9 @@ export function parseRouter(text){
     const hex=mac?.replace(/[-:.]/g,'').toUpperCase()
     if(!hex||!/^[0-9A-F]{12}$/.test(hex)||!Object.keys(fields).length)continue
     const id=hex.match(/../g).join(':')
+    if((parseInt(hex.slice(0,2),16)&1)||/^0+$/.test(hex))continue
+    if(fields.routerIp&&(!/^\d{1,3}(\.\d{1,3}){3}$/.test(fields.routerIp)||fields.routerIp.split('.').some(n=>+n>255)))continue
+    if(fields.routerStatus)fields.routerStatus=/^(online|connected|conectado|sí|si|yes|true|1)$/i.test(fields.routerStatus)?'Conectado':/^(offline|disconnected|desconectado|no|false|0)$/i.test(fields.routerStatus)?'Desconectado':'Sin confirmar'
     if(records[id]) duplicate.add(id)
     records[id]=fields
   }

@@ -4,13 +4,16 @@
 <body>
 <header><div class="wrap bar">
 <strong><svg viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 2 33 8v11q0 10-15 18Q3 29 3 19V8Z"/><path d="m26 13-8-3-7 3v4l14 5v3l-7 4-7-4"/></svg>SENTINEL</strong>
-<nav><button id="home" class="selected" data-icon="grid">Resumen</button><button id="log" data-icon="clock">Historial</button></nav>
-<span class="brand">Bananas4Monkeys</span><span class="version">v0.2.0</span>
+<nav><button id="home" class="selected" data-icon="grid">Lógica</button><button id="technical" data-icon="Computadora">Técnica</button><button id="security" data-icon="shield">Seguridad</button><button id="log" data-icon="clock">Historial</button></nav>
+<span class="brand">Bananas4Monkeys</span><span class="version">v0.3.0</span>
 </div></header>
 <main class="wrap">
 <div class="title"><div><div id="mode" class="kicker"></div><h1 id="title">Mi red</h1></div>
 <div class="controls"><div><span id="timer"></span><small id="last"></small></div><button id="refresh" data-icon="refresh">Actualizar</button></div></div>
 <div hidden role="alert" id="error">No se pudo actualizar. Se conserva la última lectura disponible. Comprueba que el servidor local esté abierto.</div>
+<section id="scopePanel"><label>Segmento <select id="scope"></select></label><span id="vpn"></span><span id="coverage"></span></section>
+<section id="interfaces" hidden></section>
+<section id="advisories" hidden><h2>Posibles vulnerabilidades · revisión defensiva</h2><p>Verifica el modelo y la versión instalada frente a los avisos del fabricante. Registra soporte, actualizaciones y avisos en la ficha. Las tareas pendientes no confirman vulnerabilidades.</p><div id="totals"></div></section>
 <div id="overview">
 <section class="map"><div class="sectiontitle"><h2>Mapa de red</h2><span class="pill">Vista lógica</span><button id="more" hidden>Siguiente grupo</button></div>
 <svg id="graph" viewBox="0 0 660 255" role="group" aria-label="Equipos observados por Windows"></svg>
@@ -26,11 +29,17 @@
 <footer>Las observaciones de Windows pueden incluir equipos inactivos e interfaces virtuales. Las líneas no representan cables ni confirman conectividad. Historial local de hasta 7 días.</footer>
 </main>
 <dialog id="importer"><button id="dismiss" aria-label="Cerrar">×</button><h2>Datos del router</h2>
-<p>Usa un CSV de hasta 2 MB con columna MAC y uno o más datos de identificación. Ejemplo de encabezado</p><code>MAC,Nombre,Tipo,Modelo,SO,Fabricante</code>
-<p>Solo se guardan las coincidencias únicas con tu inventario en este navegador. La importación sustituye al CSV anterior y respeta tus confirmaciones. El archivo permanece en tu equipo.</p>
+<p>Exporta los clientes del router en CSV de hasta 2 MB. Incluye MAC y al menos otro campo. Ejemplo de encabezado</p><code>MAC,IP,Estado,Nombre,Tipo,Modelo,SO,Fabricante</code>
+<p>Con IP se incluyen también equipos ausentes de Windows. El estado corresponde al archivo exportado. Una concesión DHCP por sí sola no acredita conexión. Se omiten MAC repetidas. Los datos se guardan en este navegador y reemplazan el CSV anterior.</p>
 <input type="file" id="file" accept=".csv"><p id="result" role="status"></p><button id="forget">Quitar datos importados</button></dialog>
 <dialog id="detail"><button id="close" aria-label="Cerrar">×</button><div id="info"></div>
 <form id="edit"><h3>Mi identificación</h3><p>Guarda solo datos que hayas verificado. Se asocian a esta MAC en este navegador.</p>
-<div id="inputs"></div><button id="save">Guardar ficha</button> <button type="button" id="clear">Borrar mis datos</button></form>
+<div id="inputs"></div>
+<details id="audit"><summary>Revisión de seguridad</summary>
+<label>Versión de firmware o SO<input name="version" maxlength="80"></label>
+<label>Soporte del fabricante<select name="support"><option value="">Sin verificar</option><option value="active">Vigente</option><option value="ended">Finalizado</option></select></label>
+<label>Actualizaciones<select name="patch"><option value="">Sin verificar</option><option value="pending">Pendientes</option><option value="current">Al día</option></select></label>
+<label>Aviso del fabricante o referencia CVE<input name="notice" maxlength="120"></label>
+</details><button id="save">Guardar ficha</button> <button type="button" id="clear">Borrar mis datos</button></form>
 <p id="feedback" role="status"></p></dialog>
 </body></html>

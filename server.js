@@ -16,7 +16,7 @@ async function readWindows() {
 }
 
 const files = new Map()
-for (const [name,type] of Object.entries({'index.html':'text/html','classify.js':'text/javascript','app.js':'text/javascript','style.css':'text/css'})) {
+for (const [name,type] of Object.entries({'index.html':'text/html','network.js':'text/javascript','classify.js':'text/javascript','app.js':'text/javascript','style.css':'text/css'})) {
   files.set(name === 'index.html' ? '/' : '/' + name, [type, readFileSync(new URL('./public/'+name, import.meta.url))])
 }
 

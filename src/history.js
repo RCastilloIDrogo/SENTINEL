@@ -37,7 +37,9 @@ export function monitor(read,dir='data') {
   const view=()=>({...state,failed,next,busy:!!pending})
   async function capture(){
     try {
-      const updated=advance(state,await read(),Date.now())
+      const snapshot=await read()
+      const updated=advance(state,Array.isArray(snapshot)?snapshot:snapshot.rows,Date.now())
+      if(snapshot.network)updated.network=snapshot.network
       writeFileSync(file+'.tmp',JSON.stringify(updated))
       renameSync(file+'.tmp',file)
       state=updated

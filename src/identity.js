@@ -4,6 +4,9 @@ import { networkInterfaces, hostname } from 'node:os'
 import { promisify } from 'node:util'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
+import {readFileSync} from 'node:fs'
+import {segment,kindOf} from '../public/network.js'
+const interfaceQuery=readFileSync(new URL('./interfaces.ps1',import.meta.url),'utf8')
 
 const run = async (name, args) => (await promisify(execFile)(
   join(process.env.SystemRoot,'System32',name), args,
@@ -23,7 +26,8 @@ export function identify(row, {dns=[],gateway=false,local=null}={}) {
 }
 
 export async function enrich(rows) {
-  const [metadata,routes]=await Promise.all([
+  const [links,metadata,routes]=await Promise.all([
+    run('WindowsPowerShell/v1.0/powershell.exe',['-NoProfile','-NonInteractive','-Command',interfaceQuery]).then(JSON.parse).catch(()=>({})),
     run('WindowsPowerShell/v1.0/powershell.exe',['-NoProfile','-NonInteractive','-Command',`
       [Console]::OutputEncoding=[Text.Encoding]::UTF8
       $bios=Get-ItemProperty 'HKLM:\\HARDWARE\\DESCRIPTION\\System\\BIOS'
@@ -34,14 +38,25 @@ export async function enrich(rows) {
     run('route.exe',['print','-4']).catch(()=>'')
   ])
   const defaults=routes.split(/\r?\n/).map(l=>l.trim().split(/\s+/)).filter(a=>a[0]==='0.0.0.0'&&a[1]==='0.0.0.0')
-  const result=rows.map(r=>identify(r,{dns:metadata.dns,gateway:defaults.some(a=>a[2]===r.ip&&a[3]===r.adapter)}))
-  for(const a of Object.values(networkInterfaces()).flat()) {
-    if(a.internal || a.family!=='IPv4' || a.mac==='00:00:00:00:00:00') continue
-    if(!rows.some(r=>r.adapter===a.address)&&!defaults.some(d=>d[3]===a.address)) continue
+  const interfaces=[]
+  const result=[]
+  for(const [name,addresses] of Object.entries(networkInterfaces())) for(const a of addresses) {
+    if(a.internal || a.family!=='IPv4') continue
+    const info=links.adapters?.find(n=>n.name===name)
+    const bits=Number(a.cidr?.split('/')[1]??32)
+    const gateway=defaults.find(d=>d[3]===a.address)?.[2]||''
+    interfaces.push({name,ip:a.address,bits,segment:segment(a.address,bits),gateway,kind:kindOf(name,info)})
+    if(a.mac==='00:00:00:00:00:00')continue
     result.push(identify({ip:a.address,adapter:a.address,mac:a.mac.toUpperCase()},{local:{
       name:hostname(),maker:metadata.maker,model:/^(default string|system product name|to be filled)/i.test(metadata.model)?'':metadata.model||'',
       os:'Windows'+(metadata.build?' · '+metadata.build:'')
     }}))
   }
-  return result
+  for(const r of rows){
+    const iface=interfaces.find(i=>i.ip===r.adapter)
+    const info=links.adapters?.find(n=>n.name===iface?.name)
+    const neighbor=links.neighbors?.find(n=>n.index===info?.index&&n.ip===r.ip&&n.mac===r.mac)
+    result.push(identify({...r,neighbor:neighbor?.state||''},{dns:metadata.dns,gateway:iface?.gateway===r.ip}))
+  }
+  return {rows:result,network:{interfaces,vpnKnown:!!links.vpnKnown,connected:links.connected||0}}
 }

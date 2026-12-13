@@ -1,6 +1,6 @@
 # SENTINEL · Bananas4Monkeys
 
-Versión 0.2.0 de prueba para inventario doméstico en Windows. Aplicación web local de uso individual.
+Versión 0.3.0 de prueba para inventario doméstico en Windows. Aplicación web local de uso individual.
 
 ## Inicio
 
@@ -14,16 +14,26 @@ Con Node.js 24.24.0 y npm, ejecutar `npm ci --ignore-scripts` al instalar una co
 - El catálogo local oui-data indica la organización asignataria de la interfaz. Los nombres pueden ser antiguos o arbitrarios. Solo se infieren algunos tipos, sistemas y modelos cuando el nombre incluye pistas. Las rutas predeterminadas permiten sugerir un router. No hay sondeos activos ni comprobación de enlaces físicos.
 - Las entradas ausentes no prueban desconexión. Puede haber interfaces virtuales o registros antiguos y faltar equipos IPv6 o desconocidos para Windows. El historial refleja observaciones automáticas y sus cambios, sin aplicar correcciones posteriores.
 
+## Vista técnica y seguridad
+
+El selector automático prioriza una interfaz física con puerta de enlace. Comprueba la selección si usas varias redes. Si no hay candidato muestra todas. El filtro calcula el segmento con el prefijo IPv4 de Windows. El historial incluye todas las interfaces, incluso cuando se filtra la pantalla. El monitor conserva el inventario agrupado por MAC, que puede corresponder a varias direcciones o cambiar en el tiempo.
+
+La vista técnica usa Get-NetAdapter, Get-NetNeighbor y Get-VpnConnection. El estado Alcanzable recientemente describe una observación de Windows. Un túnel o adaptador virtual se clasifica por metadatos e indicios de nombre. No demuestra actividad de una VPN de terceros. Las consultas sin permisos pueden devolver información parcial.
+
+Para validar identidad, compara la MAC en los ajustes del dispositivo con la fila del router y revisa nombre, IP, modelo y sistema. El filtro Revisar identidad señala desacuerdos, también posibles por cambios de dirección, alias o datos históricos. Las coincidencias no autentican el dispositivo.
+
+En Seguridad abre la ficha para anotar versión, soporte, actualizaciones y avisos publicados por el fabricante. Los datos se guardan en el navegador. No se realizan pruebas de vulnerabilidades ni se validan automáticamente referencias CVE.
+
 ## Datos del router
 
 En Dispositivos, **Cruzar CSV del router** permite seleccionar un CSV UTF-8 de hasta 2 MB separado por comas o punto y coma, con una fila por equipo. Ejemplo ficticio para la demo:
 
 ```csv
-MAC,Nombre,Tipo,Modelo,SO,Fabricante
-02:00:00:00:00:06,Tablet de sala,Tablet,iPad Air,iPadOS,Apple
+MAC,IP,Estado,Nombre,Tipo,Modelo,SO,Fabricante
+02:00:00:00:00:06,192.0.2.7,Conectado,Tablet de sala,Tablet,iPad Air,iPadOS,Apple
 ```
 
-Se requiere MAC más un campo descriptivo. Solo se incorporan coincidencias únicas con MAC del inventario distintas del PC local. Los datos importados se actualizan al importar de nuevo. No hay conexión al router. El botón Quitar datos importados retira estas referencias. Las fichas permiten guardar confirmaciones independientes y borrarlas con Borrar mis datos.
+Se requiere MAC más un campo descriptivo. Se omiten MAC duplicadas. Con IP se incorporan filas que solo conoce el router. El estado Conectado en CSV se refiere a la exportación, sin actualización automática. El mapa incluye la última lectura de Windows y los equipos exclusivos del CSV marcados como conectados. Los datos importados se actualizan al importar de nuevo. No hay conexión al router. El botón Quitar datos importados retira estas referencias. Las fichas permiten guardar confirmaciones independientes y borrarlas con Borrar mis datos.
 
 ## Privacidad y límites
 
