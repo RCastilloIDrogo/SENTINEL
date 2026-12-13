@@ -1,33 +1,36 @@
 <!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SENTINEL · Inventario local</title>
-<link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
-</head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SENTINEL · Mi red</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
 <body>
-<header><div><strong><svg width="32" height="36" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 2 30 8v9q0 9-14 17Q2 26 2 17V8Z"/><circle cx="16" cy="16" r="7"/><path d="m16 16 9-9"/><circle cx="16" cy="16" r="2"/></svg>SENTINEL</strong><span>Bananas4Monkeys</span></div></header>
-<main>
-<section class="hero">
-<div class="radar" aria-hidden="true"></div>
-<div class="eyebrow" id="mode">DEMOSTRACIÓN</div>
-<h1>Inventario de red</h1>
-<p id="description">Datos ficticios para probar el inventario. No se ha consultado tu red.</p>
-<div class="actions"><button id="local">Consultar caché de Windows</button><button id="demo">Simular cambios</button></div>
+<header><div class="wrap bar">
+<strong><svg viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 2 33 8v11q0 10-15 18Q3 29 3 19V8Z"/><path d="m26 13-8-3-7 3v4l14 5v3l-7 4-7-4"/></svg>SENTINEL</strong>
+<nav><button id="home" class="selected" data-icon="grid">Resumen</button><button id="log" data-icon="clock">Historial</button></nav>
+<span class="brand">Bananas4Monkeys</span><span class="version">v0.2.0</span>
+</div></header>
+<main class="wrap">
+<div class="title"><div><div id="mode" class="kicker"></div><h1 id="title">Mi red</h1></div>
+<div class="controls"><div><span id="timer"></span><small id="last"></small></div><button id="refresh" data-icon="refresh">Actualizar</button></div></div>
+<div hidden role="alert" id="error">No se pudo actualizar. Se conserva la última lectura disponible. Comprueba que el servidor local esté abierto.</div>
+<div id="overview">
+<section class="map"><div class="sectiontitle"><h2>Mapa de red</h2><span class="pill">Vista lógica</span><button id="more" hidden>Siguiente grupo</button></div>
+<svg id="graph" viewBox="0 0 660 255" role="group" aria-label="Equipos observados por Windows"></svg>
+<div class="legend"><span>Reconocido</span><span>Inferido</span><span>Por identificar</span></div>
 </section>
-<p class="note">La caché ARP solo muestra registros IPv4 conocidos por este PC. Un registro no confirma una conexión activa.</p>
-<p role="alert" hidden id="error"></p>
-<div class="metrics" aria-live="polite">
-<article>Registros actuales<b id="total"></b></article>
-<article>MAC distintas<b id="devices"></b></article>
-<article>Nuevos registros<b id="added"></b></article>
-<article>Ya no visibles<b id="gone"></b></article>
+<section class="stats"><h2>Identificación</h2><div id="ring"></div><div id="counts"></div></section>
 </div>
-<section class="panel">
-<div class="toolbar"><div><h2>Registros IPv4</h2><small id="stamp"></small></div>
-<input type="search" id="search" aria-label="Buscar IP, MAC o interfaz" placeholder="Buscar IP, MAC o interfaz">
-<select id="filter" aria-label="Filtrar cambios"><option value="">Todos los registros</option><option>Nuevo</option><option>Sin cambios</option><option>Ya no visible</option></select></div>
-<div class="scroll"><table><thead><tr><th>Dirección IPv4</th><th>Dirección MAC</th><th>Interfaz local</th><th>Comparación</th></tr></thead><tbody></tbody></table></div>
-<p id="empty" hidden></p></section>
-<footer><span>SENTINEL / v0.1.0</span>Solo en este equipo · Sin historial en disco</footer>
-</main></body></html>
+<section class="inventory">
+<div class="tools"><h2 id="listTitle">Dispositivos</h2><span id="count"></span><button id="router">Cruzar CSV del router</button><label id="finder"><input type="search" id="search" placeholder="Buscar dispositivo, IP o MAC" aria-label="Buscar dispositivo, IP o MAC"></label>
+<select id="filter" aria-label="Filtrar registros"></select></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<p id="empty">Leyendo inventario…</p></section>
+<footer>Las observaciones de Windows pueden incluir equipos inactivos e interfaces virtuales. Las líneas no representan cables ni confirman conectividad. Historial local de hasta 7 días.</footer>
+</main>
+<dialog id="importer"><button id="dismiss" aria-label="Cerrar">×</button><h2>Datos del router</h2>
+<p>Usa un CSV de hasta 2 MB con columna MAC y uno o más datos de identificación. Ejemplo de encabezado</p><code>MAC,Nombre,Tipo,Modelo,SO,Fabricante</code>
+<p>Solo se guardan las coincidencias únicas con tu inventario en este navegador. La importación sustituye al CSV anterior y respeta tus confirmaciones. El archivo permanece en tu equipo.</p>
+<input type="file" id="file" accept=".csv"><p id="result" role="status"></p><button id="forget">Quitar datos importados</button></dialog>
+<dialog id="detail"><button id="close" aria-label="Cerrar">×</button><div id="info"></div>
+<form id="edit"><h3>Mi identificación</h3><p>Guarda solo datos que hayas verificado. Se asocian a esta MAC en este navegador.</p>
+<div id="inputs"></div><button id="save">Guardar ficha</button> <button type="button" id="clear">Borrar mis datos</button></form>
+<p id="feedback" role="status"></p></dialog>
+</body></html>

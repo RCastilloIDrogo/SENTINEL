@@ -1,41 +1,40 @@
 # SENTINEL · Bananas4Monkeys
 
-Inventario doméstico local para Windows. La primera pregunta es qué direcciones IPv4 y MAC recuerda este equipo y qué registros cambian entre dos consultas. Un registro de caché no demuestra que el dispositivo siga conectado. Para verificar cobertura se necesitará otra fuente autorizada, por ejemplo el listado del router.
+Versión 0.2.0 de prueba para inventario doméstico en Windows. Aplicación web local de uso individual.
 
-Elegimos una web servida solo en el equipo local. El navegador presenta la información y un proceso Node.js lee la caché a petición del usuario. Así se puede iterar sin empaquetar un instalador. Considerar escritorio cuando se necesite inicio automático o bandeja del sistema.
+## Inicio
 
-## Probar la versión 0.1.0
+Con Node.js 24.24.0 y npm, ejecutar `npm ci --ignore-scripts` al instalar una copia nueva. Abrir **Iniciar.cmd** o ejecutar `node server.js` desde la carpeta del proyecto. Usar [Mi red](http://127.0.0.1:4317/) o [demostración](http://127.0.0.1:4317/?demo). La demo muestra datos ficticios, pero el servidor sigue realizando lecturas locales mientras esté encendido. Cerrar la ventana del lanzador o usar Ctrl+C para detener el proceso.
 
-En Windows con Node.js 24.24.0 o posterior, haz doble clic en **Iniciar.cmd**. Si Node no figura en el PATH, el lanzador intenta usar la versión 24.24.0 instalada con fnm. También puedes ejecutar `node server.js` y abrir http://127.0.0.1:4317/. No requiere instalar paquetes. Para detener el servidor iniciado con el lanzador, cierra su ventana.
+## Cómo interpretar la vista
 
-1. La demostración carga seis registros ficticios.
-2. Pulsa **Simular cambios**. Deben quedar seis actuales, uno nuevo y uno ya no visible. La tabla incluye el anterior para explicar el cambio.
-3. Busca `192.0.2.12` y comprueba que aparece como nuevo.
-4. En tu equipo autorizado pulsa **Consultar caché de Windows**. Se ejecuta únicamente la lectura local de la tabla ARP de todas las interfaces, incluidas las virtuales. No se envían sondeos a otros equipos.
-5. Pulsa **Actualizar caché local** para volver a leer y comparar. Cambiar de fuente o recargar la página borra la referencia. No se guarda historial.
+- El servidor lee las tablas ARP, rutas IPv4, interfaces, información del PC y nombres locales disponibles en la caché DNS al iniciar y cada cinco minutos. Actualizar realiza otra lectura y reinicia el intervalo. La pantalla consulta el estado cada 15 segundos y al vencer el contador. El proceso debe seguir activo y el equipo despierto.
+- Mi red agrupa por MAC y muestra hasta ocho nodos por página. Pulsa un nodo o una fila para consultar las evidencias. Una misma máquina con varias interfaces puede aparecer varias veces. Una MAC aleatoria o reutilizada puede romper la asociación.
+- Reconocido significa que es este equipo o existe un nombre, tipo o modelo confirmado por el usuario. Inferido corresponde a una identificación orientativa. Por identificar incluye interfaces con fabricante conocido pero sin indicios suficientes del equipo.
+- El catálogo local oui-data indica la organización asignataria de la interfaz. Los nombres pueden ser antiguos o arbitrarios. Solo se infieren algunos tipos, sistemas y modelos cuando el nombre incluye pistas. Las rutas predeterminadas permiten sugerir un router. No hay sondeos activos ni comprobación de enlaces físicos.
+- Las entradas ausentes no prueban desconexión. Puede haber interfaces virtuales o registros antiguos y faltar equipos IPv6 o desconocidos para Windows. El historial refleja observaciones automáticas y sus cambios, sin aplicar correcciones posteriores.
 
-La comparación usa interfaz, IPv4 y MAC. Una MAC distinta no equivale necesariamente a otro dispositivo. Equipos que solo utilizan IPv6 o que este PC desconoce pueden faltar. La vista no atribuye nombres, fabricantes ni conexiones físicas. No expongas el servidor a otras máquinas. Los procesos del mismo PC pueden acceder al servicio.
+## Datos del router
 
-## Validación
+En Dispositivos, **Cruzar CSV del router** permite seleccionar un CSV UTF-8 de hasta 2 MB separado por comas o punto y coma, con una fila por equipo. Ejemplo ficticio para la demo:
 
-Ejecuta `node --test` con datos ficticios. Para informar de un fallo, indica versión, modo, pasos, resultado esperado y observado. Omite direcciones reales, nombres de equipos y capturas sin anonimizar.
+```csv
+MAC,Nombre,Tipo,Modelo,SO,Fabricante
+02:00:00:00:00:06,Tablet de sala,Tablet,iPad Air,iPadOS,Apple
+```
 
-## Estructura
+Se requiere MAC más un campo descriptivo. Solo se incorporan coincidencias únicas con MAC del inventario distintas del PC local. Los datos importados se actualizan al importar de nuevo. No hay conexión al router. El botón Quitar datos importados retira estas referencias. Las fichas permiten guardar confirmaciones independientes y borrarlas con Borrar mis datos.
 
-- `server.js` sirve la web y controla la consulta local.
-- `src/inventory.js` interpreta los registros de Windows.
-- `public/` contiene el panel, la búsqueda y la comparación en memoria.
-- `tests/` comprueba el procesamiento de datos y la API.
+## Privacidad y límites
 
-## Versiones
+El archivo local sin cifrar `data/history.json` está excluido de Git. En lecturas exitosas se depuran eventos y muestras de más de siete días, con máximos de 2000 eventos y 2500 muestras. Las fichas automáticas mantienen la fecha inicial mientras sigan observándose. Las confirmaciones e importaciones permanecen en el almacenamiento local del navegador hasta borrarlas. Limitar el acceso a la carpeta y al perfil del navegador. El servicio se vincula a loopback y otros procesos locales pueden acceder. No exponer a otras máquinas ni compartir registros reales.
 
-- main conserva la última entrega validada.
-- pruebas recibe cambios y correcciones antes de su promoción.
-- No subir inventarios, capturas reales, secretos ni registros domésticos.
+## Desarrollo
 
-## Evolución
+Ejecutar `node --test` con datos sintéticos. La rama pruebas recibe cambios y main conserva la última versión promovida. El servidor carga los recursos al iniciar, por lo que debe reiniciarse tras modificar el código.
 
-1. Validar inventario local y diferencias con datos sintéticos.
-2. Contrastar cobertura en casa con una referencia autorizada y registrar errores sin identificadores reales.
-3. Evaluar nombres, identidad persistente, historial y topología con evidencias por atributo.
-4. Antes de uso organizacional, definir sedes, permisos, retención y auditoría. Esta edición es de uso individual.
+- server.js sirve la aplicación y la API local.
+- src/inventory.js y src/identity.js interpretan registros de Windows y el catálogo local.
+- src/history.js gestiona las lecturas, su persistencia y los eventos.
+- public/ contiene panel, fichas y clasificación compartida.
+- tests/ cubre API, inventario, identidad, temporización, CSV y persistencia.

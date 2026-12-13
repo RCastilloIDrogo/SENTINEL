@@ -4,6 +4,8 @@ import { promisify } from 'node:util'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseCache } from './src/inventory.js'
+import {enrich} from './src/identity.js'
+import {monitor} from './src/history.js'
 
 async function readWindows() {
   if (process.platform !== 'win32') throw Error('Windows requerido')
@@ -14,11 +16,11 @@ async function readWindows() {
 }
 
 const files = new Map()
-for (const [name,type] of Object.entries({'index.html':'text/html','app.js':'text/javascript','style.css':'text/css'})) {
+for (const [name,type] of Object.entries({'index.html':'text/html','classify.js':'text/javascript','app.js':'text/javascript','style.css':'text/css'})) {
   files.set(name === 'index.html' ? '/' : '/' + name, [type, readFileSync(new URL('./public/'+name, import.meta.url))])
 }
 
-export function server(read = readWindows) {
+export function server(read = readWindows, live) {
   return createServer(async (req,res) => {
     const host = '127.0.0.1:' + req.socket.localPort
     function send(code, body = '', type = 'text/plain') {
@@ -28,22 +30,28 @@ export function server(read = readWindows) {
       res.end(body)
     }
     if (req.headers.host !== host) return send(403)
-    if (req.method === 'GET' && files.has(req.url)) {
-      const [type,body] = files.get(req.url)
+    const page=req.url==='/?demo'?'/':req.url
+    if (req.method === 'GET' && files.has(page)) {
+      const [type,body] = files.get(page)
       return send(200,body,type)
     }
-    if (req.url !== '/api/cache' || req.method !== 'POST') return send(404)
+    if (!['/api/cache','/api/state','/api/refresh'].includes(req.url) || req.method !== 'POST') return send(404)
     if (req.headers.origin !== 'http://' + host || req.headers['x-sentinel'] !== 'local') return send(403)
-    try { send(200,JSON.stringify(await read()),'application/json') }
+    try {
+      const data=req.url==='/api/cache'?await read():req.url==='/api/refresh'?await live.refresh():live.view()
+      send(200,JSON.stringify(data),'application/json')
+    }
     catch { send(503,'No se pudo consultar la caché de Windows.') }
   })
 }
 
 if (import.meta.main) {
-  server().on('error', e => {
+  const live=monitor(async()=>enrich(await readWindows()))
+  server(readWindows,live).on('error', e => {
     console.error(e.code === 'EADDRINUSE' ? 'Puerto 4317 ocupado. Revisa si SENTINEL ya está abierto.' : e.message)
     process.exitCode = 1
   }).listen(4317,'127.0.0.1',() => {
+    live.refresh()
     console.log('SENTINEL · http://127.0.0.1:4317 · Ctrl+C para detener')
     if (process.argv.includes('--open') && process.platform === 'win32')
       execFile('explorer.exe',['http://127.0.0.1:4317'])
