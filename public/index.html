@@ -17,7 +17,7 @@
 <div id="overview">
 <section class="map"><div class="sectiontitle"><h2>Mapa de red</h2><span class="pill">Vista lógica</span><button id="more" hidden>Siguiente grupo</button></div>
 <svg id="graph" viewBox="0 0 660 255" role="group" aria-label="Equipos observados por Windows"></svg>
-<div class="legend"><span>Reconocido</span><span>Inferido</span><span>Por identificar</span></div>
+<div class="legend"><span class="active">Activo</span><span class="down">Desconectado o no alcanzable</span><span class="unknown">Sin verificar</span></div>
 </section>
 <section class="stats"><h2>Identificación</h2><div id="ring"></div><div id="counts"></div></section>
 </div>
@@ -30,8 +30,10 @@
 </main>
 <dialog id="importer"><button id="dismiss" aria-label="Cerrar">×</button><h2>Datos del router</h2>
 <p>Exporta los clientes del router en CSV de hasta 2 MB. Incluye MAC y al menos otro campo. Ejemplo de encabezado</p><code>MAC,IP,Estado,Nombre,Tipo,Modelo,SO,Fabricante</code>
-<p>Con IP se incluyen también equipos ausentes de Windows. El estado corresponde al archivo exportado. Una concesión DHCP por sí sola no acredita conexión. Se omiten MAC repetidas. Los datos se guardan en este navegador y reemplazan el CSV anterior.</p>
-<input type="file" id="file" accept=".csv"><p id="result" role="status"></p><button id="forget">Quitar datos importados</button></dialog>
+<p>Con IP se incluyen equipos ausentes de Windows. Importa por separado cada router. Registra la hora de observación del estado cuando la conozcas. Una concesión DHCP por sí sola no acredita conexión.</p>
+<label>Fuente <select id="routerSource"><option value="Principal">Router principal</option><option value="Secundario">Router secundario</option></select></label>
+<label>Fecha y hora de observación <input id="observedAt" type="datetime-local"></label>
+<input type="file" id="file" accept=".csv"><p id="result" role="status"></p><button id="forget">Quitar datos de esta fuente</button></dialog>
 <dialog id="detail"><button id="close" aria-label="Cerrar">×</button><div id="info"></div>
 <form id="edit"><h3>Mi identificación</h3><p>Guarda solo datos que hayas verificado. Se asocian a esta MAC en este navegador.</p>
 <div id="inputs"></div>

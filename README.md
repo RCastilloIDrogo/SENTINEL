@@ -35,6 +35,12 @@ MAC,IP,Estado,Nombre,Tipo,Modelo,SO,Fabricante
 
 Se requiere MAC más un campo descriptivo. Se omiten MAC duplicadas. Con IP se incorporan filas que solo conoce el router. El estado Conectado en CSV se refiere a la exportación, sin actualización automática. El mapa incluye la última lectura de Windows y los equipos exclusivos del CSV marcados como conectados. Los datos importados se actualizan al importar de nuevo. No hay conexión al router. El botón Quitar datos importados retira estas referencias. Las fichas permiten guardar confirmaciones independientes y borrarlas con Borrar mis datos.
 
+### Estado y dos routers
+
+Importa cada inventario en su fuente, Principal o Secundario. Selecciona **Todas las interfaces** para ver otros segmentos. El CSV admite clientes que Windows no ha observado si tienen MAC e IPv4. Importar archivos recientes de ambos routers mejora la cobertura. Si hay una discrepancia de identidad, valida modelo y MAC desde los ajustes del equipo. Un router detrás de NAT o una red aislada requiere datos de su propio inventario.
+
+Un estado explícito del router se considera reciente durante 15 minutos desde la hora de observación indicada. Cuando vence, conserva su valor histórico. La caché de Windows proporciona evidencia reciente cuando el vecino figura como alcanzable y la lectura tiene como máximo 15 minutos. Una desconexión se etiqueta cuando la informa un router con una observación reciente. Una entrada ausente queda sin verificar y una entrada inalcanzable conserva su propia etiqueta. Las fuentes contradictorias requieren revisión.
+
 ## Privacidad y límites
 
 El archivo local sin cifrar `data/history.json` está excluido de Git. En lecturas exitosas se depuran eventos y muestras de más de siete días, con máximos de 2000 eventos y 2500 muestras. Las fichas automáticas mantienen la fecha inicial mientras sigan observándose. Las confirmaciones e importaciones permanecen en el almacenamiento local del navegador hasta borrarlas. Limitar el acceso a la carpeta y al perfil del navegador. El servicio se vincula a loopback y otros procesos locales pueden acceder. No exponer a otras máquinas ni compartir registros reales.

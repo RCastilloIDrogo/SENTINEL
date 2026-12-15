@@ -58,6 +58,42 @@ export function compare(d,r={},user={}){
   return {verdict,differences}
 }
 
+export const presenceWindow=15*60*1000
+
+export function mergeSnapshots(snapshots){
+  const rows={}
+  for(const [source,snapshot] of Object.entries(snapshots)){
+    for(const [mac,record] of Object.entries(snapshot.rows)){
+      const evidence={...record,source,observedAt:snapshot.observedAt}
+      const previous=rows[mac]
+      if(!previous){
+        rows[mac]={...record,reports:[evidence]}
+        continue
+      }
+      const reports=[...previous.reports,evidence]
+        .sort((a,b)=>(b.observedAt||0)-(a.observedAt||0))
+      const {source:_,observedAt:__,...latest}=reports[0]
+      rows[mac]={...latest,reports}
+    }
+  }
+  return {rows}
+}
+
+export function presence(device,router={},now=Date.now()){
+  const recent=time=>Number.isFinite(time)&&now>=time&&now-time<=presenceWindow
+  const local=recent(device.last)&&device.current
+  if(local&&device.local)return {label:'Activo',source:'Interfaz local de Windows',tone:'active'}
+  const reports=(router.reports||[]).filter(r=>recent(r.observedAt)&&r.routerStatus!=='Sin confirmar'&&r.routerStatus)
+  const connected=reports.some(r=>r.routerStatus==='Conectado')
+  const disconnected=reports.some(r=>r.routerStatus==='Desconectado')
+  const reachable=local&&device.neighbor==='Reachable'
+  if(disconnected&&(connected||reachable))return {label:'En revisión',source:'Las fuentes discrepan',tone:'unknown'}
+  if(connected||reachable)return {label:'Activo',source:connected?'Reporte reciente del router':'Alcanzable recientemente según Windows',tone:'active'}
+  if(disconnected)return {label:'Desconectado',source:'Reporte reciente del router',tone:'down'}
+  if(local&&device.neighbor==='Unreachable')return {label:'No alcanzable',source:'Tabla de vecinos de Windows',tone:'down'}
+  return {label:'Sin verificar',source:'Evidencia de conexión insuficiente o vencida',tone:'unknown'}
+}
+
 export function review(d,evidence={}){
   const items=[]
   if(d.differences.length)items.push('Validar discrepancias de identidad')

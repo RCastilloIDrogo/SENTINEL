@@ -1,6 +1,6 @@
 import {classify,parseRouter} from './classify.js'
 const $=id=>document.getElementById(id)
-import {selectedNetwork,scopedDevices,compare,review} from './network.js'
+import {selectedNetwork,scopedDevices,compare,review,presence,mergeSnapshots} from './network.js'
 let tab='home',assets={},scope=null
 const demo=location.search==='?demo'
 const fields={name:'Nombre',type:'Tipo',vendor:'Fabricante',model:'Modelo',os:'Sistema operativo'}
@@ -28,7 +28,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const date=t=>t?new Date(t).toLocaleString('es-PE',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'—'
 let state={devices:{},events:[],samples:[]},historyMode=false,selected,shown=[],loading=false,offline=false
 const labels=['Reconocido','Inferido','Por identificar']
-const colors=['#46e0c2','#a494ff','#fdb96c']
+const colors=['#81d5aa','#f39b57','#c2aa90']
 const key=mac=>'sentinel.'+(demo?'demo.':'local.')+mac
 function profile(d) {
   const user=JSON.parse(localStorage.getItem(key(d.mac))||'{}')
@@ -43,12 +43,13 @@ function profile(d) {
   p.tasks=review(p,user)
   p.review=user
   p.evidence=evidence
+  p.presence=presence(d,evidence)
   return p
 }
 function sample(){
   const now=Date.now()
   const list=[['Router principal','Router','TP-Link','Archer AX55',''],['Estudio','Computadora','Lenovo','ThinkPad T14','Windows 11'],['iPhone-15','Móvil','Apple','iPhone 15','iOS'],['Smart-TV','TV','Samsung','',''],['Pixel-8','Móvil','Google','Pixel 8','Android'],['Impresora-Epson','Impresora','Epson','',''],['','','','',''],['','','','','']]
-  const rows=list.map(([name,type,vendor,model,os],i)=>({name,type,vendor,model,os,ip:'192.0.2.'+(i+1),adapter:'192.0.2.2',mac:'02:00:00:00:00:0'+i,local:i===1,gateway:i===0,source:'Ejemplo simulado',first:now-3600000,last:now,current:true}))
+  const rows=list.map(([name,type,vendor,model,os],i)=>({name,type,vendor,model,os,ip:'192.0.2.'+(i+1),adapter:'192.0.2.2',mac:'02:00:00:00:00:0'+i,local:i===1,gateway:i===0,source:'Ejemplo simulado',first:now-3600000,last:now,current:true,neighbor:i<5?'Reachable':i===5?'Unreachable':'Stale'}))
   return {network:{interfaces:[{name:"Wi-Fi",kind:"Física",ip:"192.0.2.2",bits:24,segment:"192.0.2.0/24",gateway:"192.0.2.1"},{name:"Virtual",kind:"Virtual",ip:"198.51.100.1",bits:24,segment:"198.51.100.0/24"}],vpnKnown:true,connected:0},devices:Object.fromEntries(rows.map(d=>[d.mac,d])),events:rows.map(row=>({time:row.first,action:'Referencia',row})),samples:[{time:now}],next:now+300000}
 }
 let page=0
@@ -57,17 +58,19 @@ function map(list){
   $('more').hidden=list.length<=8
   const visible=list.slice(page*8,page*8+8)
   const points=visible.map((d,i)=>{
-    const positions=[[94,115],[566,115],[180,34],[480,34],[180,201],[480,201],[330,34],[330,201]]
-    const [x,y]=positions[i]
-    const title=d.title.length>15?d.title.slice(0,13)+'…':d.title
-    return {line:`<path class="link" stroke="${colors[d.level]}" d="M330 115L${x} ${y}"/>`,
-      node:`<g transform="translate(${x} ${y})" data-mac="${d.mac}" role="button" tabindex="0" aria-label="${esc(d.title)}" color="${colors[d.level]}"><circle r="24" fill="#101933" stroke="currentColor" stroke-opacity=".65"/>${icon(d.type,-12,-12,24)}<text y="42">${esc(title)}</text></g>`}
+    const x=14+(i%4)*165,y=i<4?95:178
+    const title=d.title.length>19?d.title.slice(0,17)+'…':d.title
+    return {
+      line:i<4?`<path class="wire" d="M${x+68} 60V${y}"/>`:`<path class="wire" d="M${x+142} 60V170H${x+68}V178"/>`,
+      node:`<g transform="translate(${x} ${y})" data-mac="${d.mac}" role="button" tabindex="0" aria-label="${esc(d.title+' · '+d.presence.label)}"><rect class="equipment" width="137" height="62" rx="4"/><g transform="translate(8 10)" class="equipment-icon">${icon(d.type,0,0,15)}</g><text class="equipment-title" x="29" y="21">${esc(title)}</text><text class="equipment-address" x="9" y="38">${esc(d.ip)}</text><text class="${d.presence.tone}" x="9" y="54">${d.presence.label}</text></g>`
+    }
   })
-  $('graph').innerHTML=points.map(p=>p.line).join('')+`<circle class="pulse" cx="330" cy="120" r="45"/><circle cx="330" cy="120" r="41" fill="#242353" stroke="#837bff"/><circle cx="330" cy="120" r="33" fill="#7264ed"/>${icon('wifi',313,103,34)}`+points.map(p=>p.node).join('')
+  $('graph').innerHTML='<path class="wire" d="M330 43V60M82 60H577"/>'+points.map(p=>p.line).join('')+
+    '<rect class="backbone" x="216" y="10" width="228" height="33" rx="4"/><text x="330" y="31">'+esc(scope?.segment||'Segmentos observados')+'</text>'+points.map(p=>p.node).join('')
   document.querySelector('.pill').textContent='Vista lógica'+(list.length>8?' · '+(page*8+1)+'–'+(page*8+visible.length)+' de '+list.length:'')
   const counts=labels.map((_,i)=>list.filter(d=>d.level===i).length)
   let offset=0
-  $('ring').innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="60" stroke="#263551"/>'+counts.map((n,i)=>{
+  $('ring').innerHTML='<svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="60" stroke="#39332d"/>'+counts.map((n,i)=>{
     const len=n/(list.length||1)*100
     const s=len?`<circle cx="70" cy="70" r="60" stroke="${colors[i]}" pathLength="100" stroke-dasharray="${len===100?100:Math.max(.1,len-.7)} 100" stroke-dashoffset="${-offset}"/>`:''
     offset+=len
@@ -87,7 +90,7 @@ function panels(){
   const tunnel=network.interfaces.some(a=>['Posible VPN','Túnel'].includes(a.kind))
   const vpn=network.connected?'VPN de Windows conectada':network.vpnKnown?'Sin VPN nativa conectada':'VPN nativa sin verificar'
   $('vpn').textContent=vpn+(tunnel?' · Posible túnel':'')
-  $('coverage').textContent=(scope?scope.segment:choice&&choice!=='all'?'Interfaz ausente':'Todas las interfaces')+' · '+(router.time?'CSV importado '+date(router.time):'Solo Windows')
+  $('coverage').textContent=(scope?scope.segment:choice&&choice!=='all'?'Interfaz ausente':'Todas las interfaces')+' · '+(Object.keys(snapshots).length?'CSV · '+Object.keys(snapshots).join(' y '):'Solo Windows')
   $('interfaces').innerHTML='<h2>Interfaces IPv4 del equipo local</h2><div id="cards">'+network.interfaces.map(a=>
     `<button class="nic ${a.ip===scope?.ip?'active':''}" data-scope="${esc(a.ip)}"><span class="badge l${a.kind==='Física'?0:1}">${esc(a.kind)}</span><b>${esc(a.name)}</b><span>${esc(a.ip)} / ${a.bits}</span><small>Puerta de enlace · ${esc(a.gateway||'—')}</small></button>`).join('')+'</div><p>Una interfaz de túnel puede estar configurada sin transportar tráfico. La coincidencia de IP y MAC respalda una asociación, pero no autentica el equipo. El CSV refleja el momento de exportación.</p>'
   const records=Object.values(assets).map(profile)
@@ -96,25 +99,25 @@ function panels(){
 const windowsState=d=>d.onlyRouter?'Sin observación':!d.current?'Fuera de caché':d.local?'Este PC':({Reachable:'Alcanzable recientemente',Stale:'Caché antigua',Unreachable:'Inalcanzable según Windows',Permanent:'Estática',Delay:'En espera',Probe:'En comprobación'})[d.neighbor]||'En caché'
 function extraRow(d){
   const values=tab==='technical'?
-    [d.ip,d.mac,d.adapter,windowsState(d),d.evidence.routerIp||'—',d.evidence.routerStatus||'Sin confirmar',d.verdict]:
+    [d.ip,d.mac,d.adapter,d.presence.label,windowsState(d),d.evidence.routerIp||'—',d.evidence.routerStatus||'Sin confirmar',d.verdict]:
     [d.model||'—',d.review.version||'Pendiente',d.tasks.join(' · ')||'Revisión registrada',d.review.notice||'—']
   return `<tr data-mac="${d.mac}" tabindex="0"><td><b>${esc(d.title)}</b><small>${esc(d.type||'Sin clasificar')}</small></td>`+values.map((v,i)=>'<td class="'+(tab==='security'?'wrapcell':'')+'"><small class="mobileLabel">'+esc($('head').querySelectorAll('th')[i+1].textContent)+'</small>'+esc(v)+'</td>').join('')+'</tr>'
 }
 function controls(){
-  $('filter').replaceChildren(...(historyMode?['Todos los eventos',...new Set(state.events.map(e=>e.action))]:['Todos los estados','Conectado en CSV','Alcanzable recientemente','Revisar identidad',...labels,'Fuera de caché','Solo CSV']).map((v,i)=>new Option(v,i?v:'')))
+  $('filter').replaceChildren(...(historyMode?['Todos los eventos',...new Set(state.events.map(e=>e.action))]:['Todos los estados','Conectado en CSV','Alcanzable recientemente','Revisar identidad',...labels,'Activo','Desconectado','No alcanzable','Sin verificar','En revisión','Fuera de caché','Solo CSV']).map((v,i)=>new Option(v,i?v:'')))
 }
 function table(){
   const filter=$('filter').value,q=$('search').value.trim().toLowerCase()
   const data=historyMode?state.events.map(e=>({...e.row,action:e.action,time:e.time})):Object.values(assets).map(profile)
-  shown=data.filter(d=>(!filter||filter==='Conectado en CSV'&&d.evidence?.routerStatus==='Conectado'||filter==='Alcanzable recientemente'&&d.current&&d.neighbor==='Reachable'||filter==='Revisar identidad'&&d.differences?.length||filter===(historyMode?d.action:d.onlyRouter?'Solo CSV':d.current?labels[d.level]:'Fuera de caché'))&&
+  shown=data.filter(d=>(!filter||filter===d.presence?.label||filter==='Conectado en CSV'&&d.evidence?.routerStatus==='Conectado'||filter==='Alcanzable recientemente'&&d.current&&d.neighbor==='Reachable'||filter==='Revisar identidad'&&d.differences?.length||filter===(historyMode?d.action:d.onlyRouter?'Solo CSV':d.current?labels[d.level]:'Fuera de caché'))&&
     [d.ip,d.mac,d.name,d.vendor,d.type,d.model,d.os,d.adapter,d.action,d.title,d.verdict,d.evidence?.routerIp,d.evidence?.routerStatus,d.review?.notice].join(' ').toLowerCase().includes(q))
   if(!historyMode) shown.sort((a,b)=>Number(b.current)-Number(a.current)||a.level-b.level)
-  if(tab==='home')map(shown.filter(d=>d.current||d.onlyRouter&&d.evidence.routerStatus==='Conectado'))
+  if(tab==='home')map(shown.filter(d=>d.current||d.onlyRouter||d.last))
   $('count').textContent=shown.length
-  $('head').innerHTML='<tr>'+(tab==='technical'?['Activo','IPv4','MAC','Interfaz','Windows','IP del CSV','Estado del CSV','Validación']:tab==='security'?['Activo','Modelo','Versión registrada','Acciones de revisión','Aviso']:historyMode?['Fecha','Evento','Equipo observado','IPv4','MAC','Modelo','SO','Origen']:['Dispositivo','Dirección IP / MAC','Fabricante','Sistema operativo','Identificación','Última lectura','']).map(v=>'<th>'+v+'</th>').join('')+'</tr>'
+  $('head').innerHTML='<tr>'+(tab==='technical'?['Activo','IPv4','MAC','Interfaz','Conexión','Windows','IP del CSV','Estado del CSV','Validación']:tab==='security'?['Activo','Modelo','Versión registrada','Acciones de revisión','Aviso']:historyMode?['Fecha','Evento','Equipo observado','IPv4','MAC','Modelo','SO','Origen']:['Dispositivo','Dirección IP / MAC','Fabricante','Sistema operativo','Conexión','Última lectura','']).map(v=>'<th>'+v+'</th>').join('')+'</tr>'
   $('rows').innerHTML=shown.map(d=>tab==='technical'||tab==='security'?extraRow(d):historyMode?
     '<tr>'+[date(d.time),d.action,d.name||d.type||'Desconocido',d.ip,d.mac,d.model||'—',d.os||'—',d.source].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>':
-    `<tr data-mac="${d.mac}" tabindex="0"><td><div class="unit"><i class="l${d.level}">${icon(d.type)}</i><div><b>${esc(d.title)}</b><small>${esc(d.model||d.type||'Tipo desconocido')}</small></div></div></td><td>${d.ip}<small>${d.mac}</small></td><td>${esc(d.vendor||'—')}</td><td>${esc(d.os||'—')}</td><td><span class="badge l${d.current?d.level:3}">${d.onlyRouter?'Solo CSV':d.current?labels[d.level]:'Fuera de caché'}</span></td><td>${date(d.last)}</td><td>›</td></tr>`).join('')
+    `<tr data-mac="${d.mac}" tabindex="0"><td><div class="unit"><i class="l${d.level}">${icon(d.type)}</i><div><b>${esc(d.title)}</b><small>${esc(d.model||d.type||'Tipo desconocido')}</small></div></div></td><td>${d.ip}<small>${d.mac}</small></td><td>${esc(d.vendor||'—')}</td><td>${esc(d.os||'—')}</td><td><span class="badge ${d.presence.tone}">${d.presence.label}</span></td><td>${date(d.last)}</td><td>›</td></tr>`).join('')
   $('empty').hidden=!!shown.length
   $('empty').textContent=state.busy?'Leyendo inventario…':'Sin registros para esta vista.'
 }
@@ -145,6 +148,8 @@ function openCard(mac){
   if(!d)return
   const p=profile(d),user=JSON.parse(localStorage.getItem(key(mac))||'{}')
   $('info').innerHTML=`<div class="kicker">FICHA DEL EQUIPO</div><h2>${esc(p.title)}</h2><p>${d.mac} · ${d.random?'MAC administrada localmente. Puede cambiar.':'Identidad asociada a la MAC.'}</p>
+  <h3>Conexión · ${esc(p.presence.label)}</h3><p>${esc(p.presence.source)}</p>
+  <ul>${(p.evidence.reports||[]).map(r=>'<li>Router '+esc(r.source)+' · '+esc(r.routerIp||'—')+' · '+esc(r.routerStatus||'Sin confirmar')+' · '+esc(date(r.observedAt))+'</li>').join('')}</ul>
   <h3>Validación · ${esc(p.verdict)}</h3><p>${esc(windowsState(d))} · CSV: ${esc(p.evidence.routerIp||'—')} · ${esc(p.evidence.routerStatus||'Sin confirmar')}<br>${esc(p.differences.join(' · ')||'Contrasta la MAC y el modelo con los ajustes del equipo. Una coincidencia no autentica al propietario.')}</p>
   <h3>Evidencias</h3>`+Object.entries(fields).map(([k,label])=>{
     const source=p.imported[k]?'CSV del router · '+date(router.time):!d[k]?(p[k]&&!user[k]?'Inferido · nombre del CSV':'Sin evidencia'):demo?'Simulado':k==='vendor'&&!d.systemVendor?'Inferido · prefijo MAC':d.local?'Observado · Windows':k==='type'&&d.gateway?'Inferido · ruta': 'Inferido · DNS local'
@@ -203,29 +208,42 @@ function tick(){
   $('timer').textContent=offline?'Sin conexión':state.busy||$('refresh').disabled?'Actualizando…':'Próxima lectura · '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')
 }
 const routerKey=key('router')
-let router=JSON.parse(localStorage.getItem(routerKey)||'{"rows":{}}')
+const snapshotKey=key('routers-v2')
+const oldRouter=JSON.parse(localStorage.getItem(routerKey)||'null')
+let snapshots=JSON.parse(localStorage.getItem(snapshotKey)||'null')||(oldRouter?{Principal:oldRouter}:{})
+let router=mergeSnapshots(snapshots)
+function saveSnapshots(next){
+  localStorage.setItem(snapshotKey,JSON.stringify(next))
+  snapshots=next
+  router=mergeSnapshots(next)
+}
 $('router').onclick=()=>{
-  $('result').textContent=router.time?'Último cruce · '+date(router.time):''
+  $('result').textContent=Object.entries(snapshots).map(([name,s])=>name+' · '+Object.keys(s.rows).length+' registros · '+date(s.observedAt)).join(' | ')
   $('importer').showModal()
 }
 $('dismiss').onclick=()=>$('importer').close()
 $('forget').onclick=()=>{
-  localStorage.removeItem(routerKey)
-  router={rows:{}}
+  const next={...snapshots}
+  delete next[$('routerSource').value]
+  saveSnapshots(next)
   $('result').textContent='Datos importados eliminados.'
   render()
 }
 $('file').onchange=async e=>{
   const file=e.target.files[0]
   if(!file)return
+  const source=$('routerSource').value
+  const observedAt=$('observedAt').value?new Date($('observedAt').value).getTime():null
   e.target.value=''
   try{
     if(file.size>2000000)throw Error()
     const entries=Object.entries(parseRouter(await file.text())).filter(([mac,r])=>state.devices[mac]||r.routerIp)
     if(!entries.length){$('result').textContent='Sin filas únicas con IP o coincidencia de MAC. Se conserva la importación anterior.';return}
-    const next={rows:Object.fromEntries(entries),time:Date.now()}
-    localStorage.setItem(routerKey,JSON.stringify(next))
-    router=next
+    if(observedAt>Date.now()){
+      $('result').textContent='La hora de observación debe ser anterior o igual a la actual.'
+      return
+    }
+    saveSnapshots({...snapshots,[source]:{rows:Object.fromEntries(entries),observedAt}})
     $('result').textContent='Fichas actualizadas: '+entries.length
     render()
   }catch{$('result').textContent='No se pudo importar. Revisa el tamaño, el formato y las columnas.'}
@@ -234,5 +252,5 @@ $('refresh').onclick=()=>load(true)
 controls()
 load()
 setInterval(()=>{tick();if((state.busy||Date.now()>=state.next)&&!offline) load()},1000)
-setInterval(()=>{if(!demo) load()},15000)
+setInterval(()=>{if(!demo)load();table()},15000)
 document.onvisibilitychange=()=>{if(!document.hidden&&!demo) load()}
